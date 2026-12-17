@@ -11,7 +11,7 @@ The distributed product remains one text file. Node, Playwright and GitHub Actio
 - Keep the fullscreen fix separate. Hiding its dialog or slot can leave body scrolling locked. Do not globally force scrolling on: legitimate account dialogs also need scroll locks.
 - Keep network rules scoped to `studydrive.net`. Do not block whole site bundles, shared APIs or Braze globally; those may also provide useful widgets.
 
-## Source evidence, checked 2026-10-23
+## Source evidence, checked 2026-12-17
 
 The logged-out homepage serves a different Nuxt frontend. A public document page exposes the legacy app used by these rules. The source checker starts at a public document, finds the current `assets/main-*.js`, then resolves the current component chunks. It does not rely on the hashes below staying unchanged.
 
@@ -19,22 +19,24 @@ The logged-out homepage serves a different Nuxt frontend. A public document page
 | --- | --- |
 | `google-tag`, `google-delivery` | Existing site-scoped Google ad delivery rules retained. Main bundle points to Google's GPT script. No new network hosts added. |
 | `feed-placement`, `dashboard-ad-wrapper` | `SpotlightFeed` root is `.feed-placement`; dashboard `LazyLoad` renders a dedicated wrapping `div`. The newsfeed group also contains posts, so no group removal. |
-| `inline-slot-fallback` | Main builds `gam-slot-${placementKey}`; components generate `sd_desk`/`sd_mew` placements. The document view's nested `DocumentShowDocument` chunk integrates the top and bottom inline banners. Exclude both `doc_fp` prefixes, including suffixed IDs. |
-| `inline-image-fallback` | Inline fallback is an anchor directly containing an image under `/images/premium_spotlights/{de,en}/wide_spotlight_premium.svg`. Fullscreen uses a different filename. |
-| `dashboard-premium-card`, `dashboard-premium-wrapper` | `PremiumSpotlight` has exactly two element columns: text first and logo last. Logo has both `.logo-studydrive-premium` and `data-testid="sidebar-logo-studydrive"`. Extra logo wrappers are tolerated; an extra column or nested article/section/navigation/form prevents hiding the container. |
+| `inline-slot-fallback` | The shared `SpotlightSponsoredBar` chunk builds `gam-slot-${placementKey}`. Inline components supply `sd_desk` or `sd_mew` keys. `DocumentShowDocument` integrates the top and bottom banners. Main now supplies `SD_desk_test_FP_native` for fullscreen. Exclude `.fullscreen-ad-slot`, descendants of `.doc-fullscreen-spotlight` and both legacy `doc_fp` prefixes even with a suffix. |
+| `inline-image-fallback` | The anchor's only element child is the image at `/images/premium_spotlights/{de,en}/wide_spotlight_premium.svg`. Accept the root-relative and absolute www URLs, including queries and fragments. The path must start at the expected directory and the filename must end at a URL boundary. Text nodes alone cannot be distinguished by `:only-child`. |
+| `dashboard-premium-card`, `dashboard-premium-wrapper` | `PremiumSpotlight` renders two columns. The first contains a paragraph followed by `Btn`, which renders a button without a destination. The second contains an unlinked logo with `.logo-studydrive-premium` and `data-testid="sidebar-logo-studydrive"`. Either marker suffices. Extra logo wrappers are tolerated. Links, form fields and nested content landmarks prevent hiding the panel. |
 | `dashboard-marketing`, `dashboard-marketing-wrapper` | `DashboardWidgetBrazeBanner` renders `#dashboard-braze-banner-container` inside the dashboard's lazy wrapper. |
 | `fullscreen-counter`, `fullscreen-countdown` | Main declares the two cookie names. The `linkify` chunk contains the actual counter logic: decrement documents remaining; open at zero or an active close countdown. Keep `32767` and `0`; no account or subscription state changes. |
 
-Source files inspected:
+### Inspected sources
 
-- [Main app](https://www.studydrive.net/assets/main-DcywHFAI.js)
-- [Dashboard](https://www.studydrive.net/assets/views/Dashboard-Cr3HZEIV.js)
-- [Inline placements](https://www.studydrive.net/assets/views/DashboardWidgetBannerSpotlight-sUcytlo4.js)
-- [Premium card](https://www.studydrive.net/assets/views/DashboardWidgetPremium-DYULCMY7.js)
-- [Marketing banner](https://www.studydrive.net/assets/views/DashboardWidgetBrazeBanner-AhfOYqIL.js)
-- [Newsfeed groups](https://www.studydrive.net/assets/views/NewsfeedIndex-BIBwgknR.js)
-- [Document view](https://www.studydrive.net/assets/views/DocumentShow-CczbkBAp.js)
-- [Cookie counter logic](https://www.studydrive.net/assets/misc/linkify-Cy6-DMkW.js)
+- [Main app](https://www.studydrive.net/assets/main-BnMU1jmR.js)
+- [Shared slot builder](https://www.studydrive.net/assets/components/SpotlightSponsoredBar.vue_vue_type_script_setup_true_lang-Bvnev-2f.js)
+- [Dashboard](https://www.studydrive.net/assets/views/Dashboard-Voyz4D8a.js)
+- [Inline placements](https://www.studydrive.net/assets/views/DashboardWidgetBannerSpotlight-BGAdEOx4.js)
+- [Premium card](https://www.studydrive.net/assets/views/DashboardWidgetPremium-BbUfiK7Y.js)
+- [Marketing banner](https://www.studydrive.net/assets/views/DashboardWidgetBrazeBanner-BNY6Zwbj.js)
+- [Newsfeed groups](https://www.studydrive.net/assets/views/NewsfeedIndex-C0OU0A2x.js)
+- [Document view](https://www.studydrive.net/assets/views/DocumentShow-BuFN7lKO.js)
+- [Document inline banners](https://www.studydrive.net/assets/views/DocumentShowDocument-Bt98y-1V.js)
+- [Cookie counter logic](https://www.studydrive.net/assets/misc/linkify-puVCoKIo.js)
 
 Bundles and raw captures stay in ignored `evidence/`; fixtures contain only a minimal structural reconstruction with invented content. Marker presence is an early warning mechanism, not a semantic proof of unchanged behavior. A minifier change can trigger a false alarm; unchanged markers can coexist with changed behavior.
 
@@ -52,7 +54,7 @@ The offline suite tests the actual selectors both independently and together. It
 
 The small parser accepts only this project's domain-scoped network rules, native CSS and two `set-cookie` scriptlets. Unknown syntax fails. It is not a full uBO/AdGuard parser. Browser tests validate CSS; cookie tests protect the allowed names/values, not extension execution or timing.
 
-`npm run check:upstream` fetches the public document and nine current JS files, sequentially with request timeouts. The NewsfeedIndex and document inline integrations are checked separately from the reusable ad component; the document chunk is discovered through its parent view. Missing markers or an unavailable page fail the command. Reports include public asset URLs, SHA-256 values and missing markers, not source contents or the supplied document path. Request/response errors are sanitized before reporting.
+`npm run check:upstream` fetches the public document and ten current JS files, sequentially with request timeouts. The newsfeed, document banners and shared slot builder have separate checks. The document chunk is discovered through its parent view. Missing markers or an unavailable page fail the command. Reports include public asset URLs, SHA-256 values and missing markers. They omit source contents and the supplied document path. Request/response errors are sanitized before reporting.
 
 `npm run check:live` visits dashboard, newsfeed and a public document at both viewport sizes in disposable browser contexts. It samples lazy content with one scroll, records selector matches, temporarily applies the cosmetic rules, and checks that previously visible content landmarks remain visible. It removes its CSS afterwards. It does not click consent buttons, write ad cookies, submit forms or install an extension; the site itself may perform its usual visit tracking.
 
@@ -88,6 +90,7 @@ Schedules become active only after the workflow is published to the default bran
 
 | Date / version | Evidence | Limit |
 | --- | --- | --- |
+| 2026-12-17 / 2026.12.17.1 | 34 browser checks and nine contract checks passed with Chromium 156.0.8078.4 and Playwright 1.64.1 at 1280px and 390px. All ten public source checks passed. | Local fixtures and public JS only. No signed-in or installed-extension test for this revision. |
 | Through 2026.10.23.2 | README records user smoke tests in uBO and uBO Lite | Exact browser, extension versions and full scenario coverage were not recorded |
 | 2026-10-23 / 2026.10.23.3, PR candidate | 30 browser checks and six contract checks passed; Chromium 155.0.8059.79 on Linux ARM64, Playwright 1.64.1; 1280px and 390px | Not an installed-extension or authenticated live verification |
 | 2026-10-23 / live CSS observations | Guest runs at both widths returned `inconclusive` for dashboard, newsfeed and document | Expected views unavailable; the collaborative browser also reported HTTP 429 resource errors. No live blocking pass claimed |

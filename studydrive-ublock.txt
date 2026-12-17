@@ -1,11 +1,11 @@
 [Adblock Plus 2.0]
 ! Title: Studydrive – Ads and Premium Prompts
-! Version: 2026.10.23.3
+! Version: 2026.12.17.1
 ! Expires: 1 day
 ! Homepage: https://github.com/Skriipt/studydrive-adblock-filters
 ! License: MIT
 ! For uBlock Origin and uBO Lite. See README for permissions and test coverage.
-! Source contracts checked 2026-10-23. See docs/maintenance.md for evidence and limits.
+! Source contracts checked 2026-12-17. See docs/maintenance.md for evidence and limits.
 
 ! Block Google Ad Manager scripts and delivery on Studydrive.
 ! Rule: google-tag
@@ -17,15 +17,14 @@
 ! Rule: feed-placement
 studydrive.net##.feed-placement
 
-! Independent slot-ID fallback if presentation classes change. Exclude fullscreen
-! slots: hiding their contents alone would leave the dialog and scroll lock active.
+! Exclude fullscreen slots by component and legacy ID. Hiding their contents
+! alone would leave the dialog and scroll lock active.
 ! Rule: inline-slot-fallback
-studydrive.net##:is([id^="gam-slot-sd_desk_"],[id^="gam-slot-sd_mew_"]):not([id^="gam-slot-sd_desk_doc_fp"]):not([id^="gam-slot-sd_mew_doc_fp"])
+studydrive.net##:is([id^="gam-slot-sd_desk_"],[id^="gam-slot-sd_mew_"]):not(.fullscreen-ad-slot,.doc-fullscreen-spotlight *,[id^="gam-slot-sd_desk_doc_fp"],[id^="gam-slot-sd_mew_doc_fp"])
 
-! Recognize the dedicated inline replacement banner even if its outer class changes.
-! Deliberately exclude fullpage_video_premium.svg and generic Premium links/images.
+! Only the standalone banner image, including cache-busting URLs. Keep shared links.
 ! Rule: inline-image-fallback
-studydrive.net##a:has(> img[src*="/images/premium_spotlights/"][src*="/wide_spotlight_premium.svg"])
+studydrive.net##a:has(> img:only-child:is([src^="/images/premium_spotlights/"],[src^="https://www.studydrive.net/images/premium_spotlights/"]):is([src$="/wide_spotlight_premium.svg"],[src*="/wide_spotlight_premium.svg?"],[src*="/wide_spotlight_premium.svg#"]))
 
 ! Collapse only a dashboard wrapper whose sole element child is the ad component.
 ! No spacing classes, ancestor counts or shared newsfeed group removal.
@@ -33,12 +32,12 @@ studydrive.net##a:has(> img[src*="/images/premium_spotlights/"][src*="/wide_spot
 studydrive.net##[data-testid="dashboard-index-view"] div:has(> .feed-placement:only-child)
 
 ! Hide the large dashboard Premium banner and spacing; keep the sidebar link.
-! Match exactly two columns: text first, logo last. Keep shared content visible.
+! Match two columns with a paragraph and button first, then an unlinked logo.
 ! Either logo marker may survive a rename; neither alone identifies a whole card.
 ! Rule: dashboard-premium-card
-studydrive.net##[data-testid="dashboard-index-view"] div:has(> div:first-child > p):has(> div:first-child + div:last-child :is(.logo-studydrive-premium,[data-testid="sidebar-logo-studydrive"])):not(:has(article,section,nav,aside,form))
+studydrive.net##[data-testid="dashboard-index-view"] div:has(> div:first-child > p:first-child + button:last-child):has(> div:first-child + div:last-child :is(.logo-studydrive-premium,[data-testid="sidebar-logo-studydrive"])):not(:has(a[href],article,section,nav,aside,form,input,select,textarea))
 ! Rule: dashboard-premium-wrapper
-studydrive.net##[data-testid="dashboard-index-view"] div:has(> div:only-child > div:first-child > p):has(> div:only-child > div:first-child + div:last-child :is(.logo-studydrive-premium,[data-testid="sidebar-logo-studydrive"])):not(:has(article,section,nav,aside,form))
+studydrive.net##[data-testid="dashboard-index-view"] div:has(> div:only-child > div:first-child > p:first-child + button:last-child):has(> div:only-child > div:first-child + div:last-child :is(.logo-studydrive-premium,[data-testid="sidebar-logo-studydrive"])):not(:has(a[href],article,section,nav,aside,form,input,select,textarea))
 
 ! Hide the dashboard marketing banner; this is separate from the sidebar link.
 ! Rule: dashboard-marketing

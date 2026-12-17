@@ -6,7 +6,7 @@ export function observeCosmetics({ selectors, css, root, pageType }) {
   const candidates = [...new Set([
     view, ...document.querySelectorAll('h1, nav, aside'),
     ...view.querySelectorAll('article, input, a[href*="/doc/"], a[href*="/course/"], [data-testid="document-tab"]'),
-    ...document.querySelectorAll('aside a, nav a'),
+    ...document.querySelectorAll('aside a, nav a, .doc-fullscreen-spotlight, .fullscreen-ad-slot'),
   ])].filter(visible);
   const counts = selectors.map(({ id, selector }) => {
     const nodes = [...document.querySelectorAll(selector)];
@@ -15,15 +15,21 @@ export function observeCosmetics({ selectors, css, root, pageType }) {
   // Independent sentinels, not the hiding selectors: a missed component must
   // remain detectable when its exact DOM shape no longer matches a filter.
   const logo = '.logo-studydrive-premium,[data-testid="sidebar-logo-studydrive"]';
-  const inline = '.feed-placement, [id^="gam-slot-sd_desk_"], [id^="gam-slot-sd_mew_"], a:has(img[src*="/images/premium_spotlights/"][src*="/wide_spotlight_premium.svg"])';
-  const inlineNodes = [...view.querySelectorAll(inline)].filter(el =>
-    !el.closest('.doc-fullscreen-spotlight') && !/^gam-slot-sd_(desk|mew)_doc_fp/.test(el.id));
+  const banners = [...view.querySelectorAll('a img[src*="/wide_spotlight_premium.svg"]')].filter(img =>
+    img.closest('a').childElementCount === 1 &&
+    /^(?:https:\/\/www\.studydrive\.net)?\/images\/premium_spotlights\/[^/?#]+\/wide_spotlight_premium\.svg(?:[?#]|$)/.test(img.getAttribute('src')));
+  const inlineNodes = [
+    ...view.querySelectorAll('.feed-placement, [id^="gam-slot-sd_desk_"], [id^="gam-slot-sd_mew_"]'),
+    ...banners.map(img => img.closest('a')),
+  ].filter(el => !el.closest('.doc-fullscreen-spotlight,.fullscreen-ad-slot') && !/^gam-slot-sd_(desk|mew)_doc_fp/.test(el.id));
   const nodesByComponent = {
     inline: inlineNodes.filter(el => !inlineNodes.some(parent => parent !== el && parent.contains(el))),
     premium: [...new Set([...view.querySelectorAll(logo)].flatMap(mark => {
-      if (mark.closest('aside,nav,article')) return [];
+      if (mark.closest('aside,nav,article,a[href]')) return [];
       for (let el = mark.parentElement; el && el !== view; el = el.parentElement) {
-        if (el.querySelector('p')) return [el];
+        // A plan summary may have a logo and copy without a call to action.
+        // Stop at the nearest text panel, even if a neighbour has a button.
+        if (el.querySelector('p')) return el.querySelector('button') ? [el] : [];
       }
       return [];
     }))],
@@ -46,9 +52,7 @@ export function observeCosmetics({ selectors, css, root, pageType }) {
         } catch { /* Cross-origin or not loaded: evidence remains inconclusive. */ }
       }
     }
-    return [...el.querySelectorAll('img')].some(img =>
-      /\/images\/premium_spotlights\/.*\/wide_spotlight_premium\.svg/.test(img.getAttribute('src') || '') &&
-      visible(img) && img.complete && img.naturalWidth > 0);
+    return banners.some(img => el.contains(img) && visible(img) && img.complete && img.naturalWidth > 0);
   };
   const expected = pageType === 'dashboard' ? ['inline', 'premium', 'marketing']
     : ['newsfeed', 'document'].includes(pageType) ? ['inline'] : [];

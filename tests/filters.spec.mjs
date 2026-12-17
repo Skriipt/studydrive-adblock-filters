@@ -18,18 +18,19 @@ async function apply(page) {
 }
 
 async function checkContent(page) {
-  for (const node of await page.locator('[data-expect="hidden"]').all()) await expect(node).toBeHidden();
-  for (const node of await page.locator('[data-expect="visible"]').all()) await expect(node).toBeVisible();
+  await expect(page.locator('[data-expect="hidden"]:visible')).toHaveCount(0);
+  await expect(page.locator('[data-expect="visible"]:not(:visible)')).toHaveCount(0);
 }
 
 test('every cosmetic rule is native CSS and has an exercised positive target', async ({ page }) => {
   for (const { id, selector } of cosmetics) {
     expect(await page.evaluate(s => CSS.supports(`selector(${s})`), selector), id).toBe(true);
-    expect(await page.locator(selector).count(), id).toBeGreaterThan(0);
+    const targets = page.locator(selector);
+    expect(await targets.and(page.locator('[data-expect="hidden"]:visible')).count(), id).toBeGreaterThan(0);
     // Each rule is tested independently so another rule cannot mask a bad match.
     const style = await page.addStyleTag({ content: `${selector} { display: none !important; }` });
-    for (const node of await page.locator(selector).all()) await expect(node, id).toBeHidden();
-    for (const node of await page.locator('[data-expect="visible"]').all()) await expect(node, id).toBeVisible();
+    await expect(targets.filter({ visible: true }), id).toHaveCount(0);
+    await expect(page.locator('[data-expect="visible"]:not(:visible)'), id).toHaveCount(0);
     await style.evaluate(node => node.remove());
   }
 });
@@ -40,7 +41,10 @@ test('hides intended components and spacing while preserving content and control
   await page.locator('#navigation a').click();
   await expect(page).toHaveURL(/#document-pdf-container$/);
   await page.locator('#download').click();
-  expect(await page.locator('#ad-wrapper').evaluate(el => el.getBoundingClientRect().height)).toBe(0);
+  // An empty wrapper can have zero height and still leave a bottom margin.
+  const gap = await page.locator('#recommendations').evaluate(el =>
+    el.getBoundingClientRect().top - el.parentElement.getBoundingClientRect().top);
+  expect(gap).toBe(0);
 });
 
 test('spacing classes, outer wrappers and translated copy can change', async ({ page }) => {
@@ -90,6 +94,19 @@ test('independent fallbacks hide ad contents after the root class is renamed', a
   await expect(page.locator('#renamed-ad-shell')).not.toHaveCSS('display', 'none');
 });
 
+test('a fullscreen slot stays visible even if its key gains an inline prefix', async ({ page }) => {
+  await page.locator('.fullscreen-ad-slot').evaluate(el => {
+    // Exercise the dialog boundary and the slot class independently.
+    el.id = 'gam-slot-sd_desk_test_FP_native';
+    const standalone = el.cloneNode(true);
+    standalone.id = 'gam-slot-sd_mew_test_FP_native';
+    el.parentElement.after(standalone);
+    el.removeAttribute('class');
+  });
+  await apply(page);
+  await checkContent(page);
+});
+
 test('shared Premium and marketing wrappers keep neighbouring useful content', async ({ page }) => {
   await page.evaluate(() => {
     for (const id of ['premium-wrapper', 'marketing-wrapper']) {
@@ -110,10 +127,12 @@ test('live observer distinguishes effective CSS, ineffective CSS and hidden usef
   expect(observationStatus(await page.evaluate(observeCosmetics, input))).toBe('observed');
   await expect(page.locator('#premium-card')).toBeVisible();
   expect(observationStatus(await page.evaluate(observeCosmetics, { ...input, css: '' }))).toBe('regression');
-  expect(observationStatus(await page.evaluate(observeCosmetics, {
-    ...input, css: `${input.css}\n#navigation { display: none !important; }`,
-  }))).toBe('regression');
-  await expect(page.locator('#navigation')).toBeVisible();
+  for (const selector of ['#navigation', '.fullscreen-ad-slot']) {
+    const css = `${input.css}\n${selector} { display: none !important; }`;
+    const result = await page.evaluate(observeCosmetics, { ...input, css });
+    expect(observationStatus(result), selector).toBe('regression');
+    await expect(page.locator(selector)).toBeVisible();
+  }
 });
 
 test('live observer cannot report success for an empty/ad-free page or missing view', async ({ page }) => {
@@ -125,6 +144,23 @@ test('live observer cannot report success for an empty/ad-free page or missing v
   expect(observationStatus(await page.evaluate(observeCosmetics, input))).toBe('inconclusive');
   expect(observationStatus(await page.evaluate(observeCosmetics, { ...input, root: '#absent' }))).toBe('inconclusive');
   await expect(page.locator('h1')).toBeVisible();
+});
+
+test('only a delivered standalone replacement counts as an inline banner', async ({ page }) => {
+  const input = { selectors: cosmetics, css: cosmeticCSS(rules), root: '#fallbacks', pageType: 'document' };
+  await page.route('https://www.studydrive.net/**', route => route.fulfill({
+    contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="20"/>',
+  }));
+  await page.locator('#fallbacks [id^="gam-slot-"]').evaluateAll(slots => slots.forEach(el => el.remove()));
+  await page.locator('#fallbacks img').evaluateAll(images => Promise.all(images.map(img => {
+    img.src = new URL(img.getAttribute('src'), 'https://www.studydrive.net');
+    return img.decode();
+  })));
+  const result = await page.evaluate(observeCosmetics, input);
+  expect(result.components[0]).toMatchObject({ status: 'observed', visibleBefore: 1, contentBefore: 1 });
+  expect(observationStatus(result)).toBe('observed');
+  await page.locator('#replacement-banner').evaluate(el => el.remove());
+  expect(observationStatus(await page.evaluate(observeCosmetics, input))).toBe('inconclusive');
 });
 
 test('a new inner logo wrapper does not break the Premium filter', async ({ page }) => {
