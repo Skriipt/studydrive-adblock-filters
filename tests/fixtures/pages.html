@@ -4,6 +4,7 @@
 <title>Sanitized Studydrive component contracts</title>
 <style>
   body { margin: 8px; font-family: sans-serif; }
+  #dashboard-widgets { display: flex; flex-direction: column; }
   .mx-auto { margin-inline: auto; } .mb-8 { margin-bottom: 32px; }
   .spacing-v2 { margin: 24px 0; } .feed-placement { min-height: 30px; }
 </style>
@@ -41,6 +42,19 @@
           <p>Discussion about Premium and advertising</p><a href="/de/subscription">Premium information</a>
           <img src="/images/ordinary-premium.svg" alt="An ordinary illustration" width="10" height="10">
         </article>
+        <!-- Two columns and a Premium logo alone do not identify a promotion. -->
+        <div data-expect="visible">
+          <div id="plan-details" data-expect="visible">
+            <div><p>Current plan</p></div>
+            <div><span class="logo-studydrive-premium">Premium</span></div>
+          </div>
+        </div>
+        <div data-expect="visible">
+          <div id="course-panel" data-expect="visible">
+            <div><p>Your course</p><button>Open course</button></div>
+            <div><a href="/de/subscription"><span data-testid="sidebar-logo-studydrive">Plan details</span></a></div>
+          </div>
+        </div>
         <!-- Shared containers must survive even when they contain an ad. -->
         <div id="mixed-dashboard" class="mx-auto mb-8" data-expect="visible">
           <div class="feed-placement" data-expect="hidden"><div id="gam-slot-sd_desk_dashboard_pb-13"><a href="https://advertiser.example">Example advertiser</a></div></div>
@@ -68,12 +82,23 @@
       <a id="replacement-banner" href="/de/subscription" data-expect="hidden">
         <img src="/images/premium_spotlights/de/wide_spotlight_premium.svg" alt="Replacement banner">
       </a>
+      <a id="shared-link" href="/de/doc/example/123" data-expect="visible">
+        <img src="/images/premium_spotlights/de/wide_spotlight_premium.svg" alt=""><span>Open document</span>
+      </a>
+      <a id="other-file" href="/de/doc/example/123" data-expect="visible">
+        <img src="/images/premium_spotlights/en/wide_spotlight_premium.svg.png" alt="Illustration">
+      </a>
+      <a id="preview-link" href="/de/doc/example/123" data-expect="visible">
+        <img src="/preview?ref=/images/premium_spotlights/de/wide_spotlight_premium.svg" alt="Preview">
+      </a>
     </div>
   </div>
   <!-- CSS must not make fullscreen dialogs invisible while leaving scroll locked. -->
+  <!-- Keep the old IDs outside the dialog so container guards cannot mask a broken ID exclusion. -->
+  <div id="gam-slot-sd_desk_doc_fp" data-expect="visible">Legacy fullscreen desktop slot</div>
+  <div id="gam-slot-sd_mew_doc_fp-1" data-expect="visible">Legacy fullscreen mobile slot</div>
   <div class="doc-fullscreen-spotlight" role="dialog" data-expect="visible">
-    <div id="gam-slot-sd_desk_doc_fp" data-expect="visible">Fullscreen desktop slot</div>
-    <div id="gam-slot-sd_mew_doc_fp-1" data-expect="visible">Fullscreen mobile slot</div>
+    <div class="fullscreen-ad-slot" id="gam-slot-SD_desk_test_FP_native" data-expect="visible">Fullscreen slot</div>
     <a id="fullscreen-fallback" href="/de/subscription" data-expect="visible">
       <img src="/images/premium_spotlights/en/fullpage_video_premium.svg" alt="Fullscreen replacement">
     </a>

@@ -66,23 +66,31 @@ test('source errors never include a supplied document path or request error deta
   });
 });
 
-test('newsfeed integration drift is checked independently of the ad component', () => {
-  const contract = sourceContracts.find(c => c.prefix === 'assets/views/NewsfeedIndex');
-  assert.ok(contract, 'NewsfeedIndex must be inspected');
-  const integration = 'newsfeed-index-view FeedStickySpotlightGroup feedGroups inFeedSpotlight placement-key';
-  assert.deepEqual(checkMarkers(integration, contract.markers), []);
-  assert.deepEqual(checkMarkers(integration.replace('FeedStickySpotlightGroup', 'NewLayout'), contract.markers), ['FeedStickySpotlightGroup']);
+test('slot IDs come from the shared builder and the fullscreen key comes from main', () => {
+  const main = sourceContracts.find(c => c.entry);
+  const builder = sourceContracts.find(c => c.prefix?.startsWith('assets/components/SpotlightSponsoredBar'));
+  const asset = 'assets/components/SpotlightSponsoredBar.vue_vue_type_script_setup_true_lang-NEW.js';
+  assert.equal(discoverChunk(`"${asset}"`, builder.prefix), `https://www.studydrive.net/${asset}`);
+  assert.deepEqual(checkMarkers('gam-slot-', builder.markers), []);
+  assert.deepEqual(checkMarkers('renamed-slot-', builder.markers), ['gam-slot-']);
+  assert.ok(main.markers.includes('SD_desk_test_FP_native'));
+  assert.ok(!main.markers.includes('gam-slot-'));
 });
 
-test('document inline integration is discovered from the document view and checked independently', () => {
-  const contract = sourceContracts.find(c => c.prefix === 'assets/views/DocumentShowDocument');
-  assert.ok(contract, 'DocumentShowDocument must be inspected');
-  assert.equal(contract.parent, 'assets/views/DocumentShow');
-  const parent = '"assets/views/DocumentShowDocument-NEW.js"';
-  assert.equal(discoverChunk(parent, contract.prefix), 'https://www.studydrive.net/assets/views/DocumentShowDocument-NEW.js');
-  const integration = 'docBannerTopKey,variant:"banner" docBannerBottomKey,variant:"banner" showDocBanners';
-  assert.deepEqual(checkMarkers(integration, contract.markers), []);
-  for (const marker of contract.markers) {
-    assert.deepEqual(checkMarkers(integration.replaceAll(marker, 'removed'), contract.markers), [marker]);
-  }
-});
+for (const [view, source, parent] of [
+  ['NewsfeedIndex', 'newsfeed-index-view FeedStickySpotlightGroup feedGroups inFeedSpotlight placement-key'],
+  ['DocumentShow', 'document-pdf-container doc-fullscreen-spotlight fullscreen-ad-slot fullscreenSlotElementId hasSpotlightObstruction _doc_pa _doc_pb'],
+  ['DocumentShowDocument', 'docBannerTopKey,variant:"banner" docBannerBottomKey,variant:"banner" showDocBanners', 'assets/views/DocumentShow'],
+]) {
+  test(`${view} integration drift is checked independently of the ad component`, () => {
+    const contract = sourceContracts.find(c => c.prefix === `assets/views/${view}`);
+    assert.ok(contract, `${view} must be inspected`);
+    assert.equal(contract.parent, parent);
+    const asset = `assets/views/${view}-NEW.js`;
+    assert.equal(discoverChunk(`"${asset}"`, contract.prefix), `https://www.studydrive.net/${asset}`);
+    assert.deepEqual(checkMarkers(source, contract.markers), []);
+    for (const marker of source.split(' ')) {
+      assert.deepEqual(checkMarkers(source.replace(marker, 'removed'), contract.markers), [marker]);
+    }
+  });
+}

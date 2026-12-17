@@ -42,8 +42,11 @@ export function discoverChunk(main, prefix) {
 // Presence checks are drift alarms, not proof that live rendering still works.
 export const sourceContracts = [
   { name: 'ad infrastructure and cookie names', entry: true, markers: [
-    'pagead2.googlesyndication.com', 'gam-slot-', '/images/premium_spotlights/',
+    'pagead2.googlesyndication.com', 'SD_desk_test_FP_native', '/images/premium_spotlights/',
     'wide_spotlight_premium.svg', 'fullpage_video_premium.svg', 'sd_fp_docs_left', 'sd_fp_until',
+  ] },
+  { name: 'shared slot ID builder', prefix: 'assets/components/SpotlightSponsoredBar.vue_vue_type_script_setup_true_lang', markers: [
+    'gam-slot-',
   ] },
   { name: 'dashboard boundary and lazy widgets', prefix: 'assets/views/Dashboard', markers: [
     'dashboard-index-view', 'name:"LazyLoad"', 'premium-cta', 'banner-ad',
@@ -52,16 +55,18 @@ export const sourceContracts = [
     'newsfeed-index-view', 'FeedStickySpotlightGroup', 'feedGroups', 'inFeedSpotlight', 'placement-key',
   ] },
   { name: 'inline placement and replacement image', prefix: 'assets/views/DashboardWidgetBannerSpotlight', markers: [
-    'feed-placement', 'feed-placement__slot', 'feed-placement__fallback', 'sd_desk', 'sd_mew',
+    'class:"feed-placement ', 'feed-placement__slot', 'feed-placement__fallback', 'sd_desk', 'sd_mew',
+    'SpotlightSponsoredBar.', 'slotElementId',
   ] },
   { name: 'Premium logo and text component', prefix: 'assets/views/DashboardWidgetPremium', markers: [
-    'PremiumSpotlight', 'sidebar-logo-studydrive', 'logo-studydrive-premium', '"p",null',
+    'PremiumSpotlight', 'sidebar-logo-studydrive', 'logo-studydrive-premium', '"p",null', '"Btn"', '.btnText',
   ] },
   { name: 'marketing container', prefix: 'assets/views/DashboardWidgetBrazeBanner', markers: [
     'dashboard-braze-banner-container',
   ] },
   { name: 'document viewer and fullscreen boundary', prefix: 'assets/views/DocumentShow', markers: [
-    'document-pdf-container', 'doc-fullscreen-spotlight', '_doc_fp', 'hasSpotlightObstruction',
+    'document-pdf-container', 'doc-fullscreen-spotlight', 'fullscreen-ad-slot', 'fullscreenSlotElementId',
+    'hasSpotlightObstruction', '_doc_pa', '_doc_pb',
   ] },
   { name: 'document inline placement integration', prefix: 'assets/views/DocumentShowDocument', parent: 'assets/views/DocumentShow', markers: [
     'docBannerTopKey,variant:"banner"', 'docBannerBottomKey,variant:"banner"', 'showDocBanners',

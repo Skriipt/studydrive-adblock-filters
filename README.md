@@ -61,8 +61,8 @@ For a one-off local test, paste the contents of [`studydrive-ublock.txt`](studyd
 
 | Blocker | Evidence |
 | --- | --- |
-| uBlock Origin | Tested and works |
-| uBlock Origin Lite | Tested and works |
+| uBlock Origin | Tested and working in earlier user checks |
+| uBlock Origin Lite | Tested and working in earlier user checks |
 | AdGuard | Installation documented; list-specific testing pending |
 
 The current revision has automated desktop/mobile CSS tests and checks against public Studydrive source code. **Those checks do not replace an authenticated test with the actual extension.** Live guest observations remain inconclusive. Exact environments and limits are recorded in [maintenance](docs/maintenance.md#compatibility-evidence).
